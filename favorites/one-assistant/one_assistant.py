@@ -7,8 +7,11 @@
 日期：2026
 """
 
+import logging
 import os
 import sys
+
+logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(message)s")
 
 _CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 if _CURRENT_DIR not in sys.path:

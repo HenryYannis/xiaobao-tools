@@ -4,9 +4,11 @@
 三色设计规范：中性灰白底 #F8FAFC + 主文字/按钮 #0F172A + 边框中灰 #E2E8F0
 """
 
+import logging
 import os
 import sys
 import subprocess
+import threading
 import webbrowser
 import tkinter as tk
 from tkinter import messagebox
@@ -15,7 +17,8 @@ _CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 if _CURRENT_DIR not in sys.path:
     sys.path.insert(0, _CURRENT_DIR)
 
-from config import DEFAULT_STARTUP_URL, 设置窗口图标
+import updater
+from config import DEFAULT_STARTUP_URL, APP_VERSION, 设置窗口图标
 from reg_utils import (
     restart_explorer,
     kill_browser_process
@@ -60,6 +63,7 @@ class CodingLabAssistantGUI:
 
         self.root.configure(bg="#F8FAFC")
         self.auto_restart_var = tk.BooleanVar(value=True)
+        self._update_checking = False
 
         self._build_ui()
         self.refresh_status()
@@ -188,13 +192,31 @@ class CodingLabAssistantGUI:
             fg="#0F172A"
         ).pack(side=tk.LEFT)
 
+        header_right = tk.Frame(header, bg="#F8FAFC")
+        header_right.pack(side=tk.RIGHT, pady=(2, 0))
+
         tk.Label(
-            header,
+            header_right,
             text="核心：白名单开机静默同步 + 浏览器管控",
             font=("Microsoft YaHei UI", 8),
             bg="#F8FAFC",
             fg="#64748B"
-        ).pack(side=tk.RIGHT, pady=(4, 0))
+        ).pack(side=tk.LEFT, padx=(0, 12))
+
+        tk.Label(
+            header_right,
+            text=f"v{APP_VERSION}",
+            font=("Microsoft YaHei UI", 8),
+            bg="#F8FAFC",
+            fg="#64748B"
+        ).pack(side=tk.LEFT, padx=(0, 4))
+
+        self.update_btn = tk.Button(
+            header_right, text="检查更新", font=("Microsoft YaHei UI", 8),
+            bg="#FFFFFF", fg="#0F172A", relief=tk.SOLID, bd=1, padx=6, pady=1, cursor="hand2",
+            command=self.check_updates
+        )
+        self.update_btn.pack(side=tk.LEFT)
 
         # ── 中间可滚动双栏容器 ────────────────────────────────────────
         scroll_wrap = tk.Frame(self.root, bg="#F8FAFC")
@@ -430,6 +452,48 @@ class CodingLabAssistantGUI:
             self.lp_badge, self.lp_btn, get_longpaths_status(),
             "已启用", "未启用", "恢复默认", "启用长路径"
         )
+
+    # ── 手动检查更新 ──────────────────────────────────────────────────
+    def check_updates(self):
+        if self._update_checking:
+            return
+        self._update_checking = True
+        self.update_btn.configure(text="检查中...", state=tk.DISABLED)
+        self.status_lbl.configure(text="正在检查更新...")
+        threading.Thread(target=self._check_updates_worker, daemon=True).start()
+
+    def _check_updates_worker(self):
+        result = None
+        error = None
+        try:
+            result = updater.check_for_update(APP_VERSION)
+        except updater.UpdateCheckError as exc:
+            error = exc
+        except Exception as exc:
+            error = exc
+            logging.exception("检查更新发生未预期错误")
+        try:
+            self.root.after(0, self._on_updates_checked, result, error)
+        except tk.TclError as exc:
+            logging.debug("窗口已关闭，忽略更新检查结果：%s", exc)
+
+    def _on_updates_checked(self, result, error):
+        self._update_checking = False
+        self.update_btn.configure(text="检查更新", state=tk.NORMAL)
+        if error is not None:
+            self.status_lbl.configure(text="检查更新失败。")
+            messagebox.showerror(
+                "检查更新失败",
+                f"无法检查更新：{error}\n\n您可以手动访问下载页：{updater.get_download_page_url()}"
+            )
+            return
+        if result.has_update:
+            self.status_lbl.configure(text=f"发现新版本 v{result.latest_version}，正在打开下载页...")
+            webbrowser.open(result.download_url)
+        else:
+            msg = f"当前已是最新版本 v{APP_VERSION}"
+            self.status_lbl.configure(text=msg)
+            messagebox.showinfo("检查更新", msg)
 
     # ── 交互事件处理 ──────────────────────────────────────────────────
     def trigger_explorer_update(self, action_name):

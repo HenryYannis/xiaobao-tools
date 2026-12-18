@@ -48,5 +48,5 @@ pyinstaller --onefile --windowed --uac-admin `
   --add-data "whitelist.txt;." `
   --add-data "Sync-Whitelist.ps1;." `
   --icon "system.ico" `
-  --name="LabAssistant" one_assistant.py
+  --name="机房助手-v1.0.1" one_assistant.py
 ```

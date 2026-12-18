@@ -20,6 +20,19 @@ PYPI_ALIYUN_URL = "https://mirrors.aliyun.com/pypi/simple/"
 # 浏览器默认启动直达地址
 DEFAULT_STARTUP_URL = "https://xbkjz.cn/edu"
 
+# --- 应用信息与手动检查更新配置 ---
+# APP_NAME 用于 HTTP User-Agent，保持 ASCII 避免请求头编码问题
+APP_NAME = "LabAssistant"
+APP_EXE_NAME = "机房助手"
+APP_VERSION = "1.0.1"
+
+# 本工具专属下载页，同时用于检查更新和提供手动下载入口
+DOWNLOAD_MIRROR_URL = "https://files.xbkjz.cn/apps/one-assistant/"
+
+UPDATE_REQUEST_TIMEOUT = 8
+UPDATE_MAX_RESPONSE_BYTES = 512 * 1024
+UPDATE_USER_AGENT = f"{APP_NAME}/{APP_VERSION}"
+
 # 壁纸图片文件名与锁屏路径
 WALLPAPER_FILENAME = "bizhi.jpg"
 _LOCKSCREEN_REG_PATH = r"SOFTWARE\Policies\Microsoft\Windows\Personalization"
